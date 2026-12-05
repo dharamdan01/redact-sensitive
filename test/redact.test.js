@@ -3527,3 +3527,37 @@ test('hubspotAccessToken honours pattern filters and labels', () => {
   assert.equal(redact(token, { only: ['hubspotAccessToken'] }), '[TOKEN]');
   assert.equal(redact(token, { labels: { hubspotAccessToken: '[HUBSPOT]' } }), '[HUBSPOT]');
 });
+// --- Issue #143: Contentful personal access tokens (CFPAT-...) ---
+// The body is built at runtime so no token-shaped literal is committed.
+const contentfulToken = (body = 'a'.repeat(43)) => `CFPAT-${body}`;
+test('redacts a Contentful personal access token', () => {
+  const token = contentfulToken();
+  assert.equal(redact(token), '[REDACTED]');
+  assert.equal(redact(`Use ${token} for the CMA.`), 'Use [REDACTED] for the CMA.');
+  assert.equal(redact(`CONTENTFUL_PAT=${token}`), 'CONTENTFUL_PAT=[REDACTED]');
+  const found = findSensitive(`key ${token}`);
+  assert.ok(found.some((f) => f.type === 'contentfulPersonalAccessToken' && f.value === token));
+});
+test('Contentful near misses stay untouched', () => {
+  for (const text of [
+    'CFPAT-',
+    'CFPAT-example',
+    contentfulToken('a'.repeat(42)),
+    contentfulToken('a'.repeat(44)),
+    contentfulToken(`_${'a'.repeat(42)}`).slice(1),
+    `x${contentfulToken()}`,
+    `cfpat-${'a'.repeat(43)}`,
+  ]) {
+    assert.equal(redact(text), text);
+    assert.deepEqual(findSensitive(text, { only: ['contentfulPersonalAccessToken'] }), []);
+  }
+});
+test('contentfulPersonalAccessToken honours pattern filters and labels', () => {
+  const token = contentfulToken();
+  assert.equal(redact(token, { except: ['contentfulPersonalAccessToken'] }), token);
+  assert.equal(redact(token, { only: ['contentfulPersonalAccessToken'] }), '[REDACTED]');
+  assert.equal(
+    redact(token, { labels: { contentfulPersonalAccessToken: '[CONTENTFUL]' } }),
+    '[CONTENTFUL]',
+  );
+});
