@@ -541,6 +541,17 @@ const PATTERNS = [
     regex: /(?<![A-Za-z0-9_-])AIza[0-9A-Za-z_-]{35}(?![A-Za-z0-9_-])/g,
   },
   {
+    name: 'cloudflareApiToken',
+    label: '[TOKEN]',
+    // Current Cloudflare credentials use one of three distinct prefixes:
+    // cfut_, cfat_ or cfk_. The issue specifies a 40-character body plus a
+    // checksum, but does not state the checksum length or alphabet. Require
+    // at least one checksum character after the 40-character body and consume
+    // the entire contiguous token-like suffix so no part of it is left visible.
+    // Legacy unprefixed values are intentionally not matched without context.
+    regex: /(?<![A-Za-z0-9_-])cf(?:ut|at|k)_[A-Za-z0-9_-]{41,}(?![A-Za-z0-9_-])/g,
+  },
+  {
     name: 'stripeKey',
     label: '[API_KEY]',
     // Stripe secret keys: sk_live_... / sk_test_... plus restricted keys
@@ -650,27 +661,6 @@ const PATTERNS = [
     // dotted words untouched, and the lookarounds mean a longer run
     // is not a key either (no partial match).
     regex: /(?<![A-Za-z0-9_-])SG\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])/g,
-  },
-  {
-    name: 'brevoApiKey',
-    label: '[API_KEY]',
-    // Brevo API keys: the literal `xkeysib-` prefix, a 64-character
-    // lowercase hex segment, a dash, and a 16-character alphanumeric
-    // segment (89 characters in total). The lengths follow the
-    // gitleaks `sendinblue-api-token` rule. The exact lengths keep
-    // bare mentions such as `xkeysib-` and the SMTP key prefix
-    // `xsmtpsib-` untouched, and the lookarounds mean a longer run
-    // is not a key either (no partial match).
-    regex: /(?<![A-Za-z0-9_-])xkeysib-[0-9a-f]{64}-[A-Za-z0-9]{16}(?![A-Za-z0-9_-])/g,
-  },
-  {
-    name: 'postmanApiKey',
-    label: '[API_KEY]',
-    // Postman API keys: the literal `PMAK-` prefix followed by exactly
-    // 24 lowercase hex characters. The exact length keeps bare mentions
-    // such as `PMAK-` untouched, and the lookarounds mean a longer run
-    // is not a key either (no partial match).
-    regex: /(?<![A-Za-z0-9_-])PMAK-[0-9a-f]{24}(?![A-Za-z0-9_-])/g,
   },
   {
     name: 'twilioApiKey',
