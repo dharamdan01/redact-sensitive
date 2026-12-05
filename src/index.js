@@ -910,6 +910,15 @@ const PATTERNS = [
     regex: /\bdapi[a-f0-9]{32}(?:-[0-9])?(?![0-9A-Za-z_-])/g,
   },
   {
+    name: 'hubspotAccessToken',
+    label: '[TOKEN]',
+    // HubSpot private app access tokens: `pat-` + `na1`/`eu1` region + a
+    // 8-4-4-4-12 hexadecimal UUID (#130). The UUID alphabet is case-insensitive
+    // in practice, hence the `i` flag; the exact group lengths keep a shorter
+    // or longer run untouched.
+    regex: /\bpat-(?:na1|eu1)-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi,
+  },
+  {
     name: 'genericApiKey',
     label: '[API_KEY]',
     // The value class includes '+' and '=' because real secret values are
