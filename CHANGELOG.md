@@ -4,6 +4,10 @@ All notable changes to redact-sensitive are documented here. The format is
 based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
+- Added a `pagerdutyApiToken` pattern for PagerDuty REST API keys (20 characters from
+  `[A-Za-z0-9_-]`), matched only next to a PagerDuty key name because a bare
+  20-character body is indistinguishable from an identifier.
+  ([#145](https://github.com/sharkohark1234/redact-sensitive/issues/145)).
 - Added a `dopplerApiToken` pattern for Doppler API tokens (`dp.` + a token type + 43 alphanumeric characters).
   ([#151](https://github.com/sharkohark1234/redact-sensitive/issues/151)).
 - Added a `contentfulPersonalAccessToken` pattern for Contentful CMA tokens

@@ -939,6 +939,26 @@ const PATTERNS = [
     regex: /\bdp\.(?:pt|st|sa|ct|scim|audit)\.[A-Za-z0-9]{43}\b/g,
   },
   {
+    name: 'pagerdutyApiToken',
+    label: '[API_KEY]',
+    // PagerDuty REST API keys (General Access and User Token) are 20-character
+    // strings from `[A-Za-z0-9_-]` with no distinguishing prefix (#145). A bare
+    // 20-character body cannot be matched safely: identifiers such as
+    // `secret_access_key_id` are also exactly 20 characters from that class, and
+    // a bare-body pattern makes the existing "unrelated compound names are
+    // untouched" test fail. The body is therefore redacted only next to a
+    // PagerDuty-ish key name, keeping the key name readable — the same
+    // context-bound shape as `railwayApiToken`.
+    // The separator only allows spaces and tabs around `=`/`:` so the match
+    // stops at a line break: `PAGERDUTY_TOKEN:` followed by the body on the
+    // next line must stay untouched.
+    // Every word is spelled out with character classes instead of an inline
+    // `(?i:...)` modifier, which needs Node 24+ while this package supports
+    // Node >= 16; only the key name is case-insensitive.
+    regex: /(?<![A-Za-z0-9_-])((?:[Pp][Aa][Gg][Ee][Rr][Dd][Uu][Tt][Yy]|[Pp][Dd])[ _-]+(?:(?:[Rr][Ee][Ss][Tt]|[Aa][Pp][Ii]|[Uu][Ss][Ee][Rr])[ _-]+)*(?:[Tt][Oo][Kk][Ee][Nn]|[Kk][Ee][Yy])["']?[ \t]*[:=][ \t]*["']?)([A-Za-z0-9_-]{20})(?![A-Za-z0-9_-])/g,
+    labelFor: (match, groups) => [groups[0] || '', '[API_KEY]'],
+  },
+  {
     name: 'genericApiKey',
     label: '[API_KEY]',
     // The value class includes '+' and '=' because real secret values are

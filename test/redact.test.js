@@ -3604,3 +3604,83 @@ test('dopplerApiToken honours pattern filters and labels', () => {
   assert.equal(redact(token, { only: ['dopplerApiToken'] }), '[REDACTED]');
   assert.equal(redact(token, { labels: { dopplerApiToken: '[DOPPLER]' } }), '[DOPPLER]');
 });
+// --- Issue #145: PagerDuty REST API keys (bare 20-character body) ---
+// The body is built at runtime so no token-shaped literal is committed.
+const pagerdutyKey = (body = 'AbcdefghijKlmnopqr0Z') => body;
+test('redacts a PagerDuty key next to a PagerDuty key name', () => {
+  for (const text of [
+    `PAGERDUTY_TOKEN=${pagerdutyKey()}`,
+    `pagerduty_api_token: ${pagerdutyKey()}`,
+    `PD_USER_TOKEN=${pagerdutyKey()}`,
+    `pd_rest_api_key=${pagerdutyKey()}`,
+    `PAGERDUTY_REST_API_KEY="${pagerdutyKey()}"`,
+    `PAGERDUTY_API_KEY='${pagerdutyKey()}'`,
+  ]) {
+    const out = redact(text);
+    assert.ok(out.includes('[API_KEY]'), text);
+    // The secret itself must be gone in every form, quoted or not.
+    assert.ok(!out.includes(pagerdutyKey()), text);
+    assert.ok(
+      findSensitive(text).some((f) => f.type === 'pagerdutyApiToken'),
+      text,
+    );
+  }
+});
+test('the key name stays readable', () => {
+  assert.equal(redact(`PAGERDUTY_TOKEN=${pagerdutyKey()}`), 'PAGERDUTY_TOKEN=[API_KEY]');
+  assert.equal(
+    redact(`PAGERDUTY_REST_API_KEY="${pagerdutyKey()}"`),
+    'PAGERDUTY_REST_API_KEY="[API_KEY]"',
+  );
+});
+test('a bare 20-character body is left alone', () => {
+  // Documented trade-off on #145: without context the body is indistinguishable
+  // from an identifier, so it is not redacted.
+  for (const text of [pagerdutyKey(), `value is ${pagerdutyKey()} here`]) {
+    assert.equal(redact(text, { only: ['pagerdutyApiToken'] }), text);
+  }
+});
+test('ordinary 20-character identifiers are untouched', () => {
+  // The reason the bare form cannot be used: these are 20 characters from the
+  // same class as a PagerDuty key.
+  for (const text of [
+    'secret_access_key_id',
+    `secret_access_key_id = ${pagerdutyKey()}`,
+    'configuration_value_x',
+  ]) {
+    assert.equal(redact(text, { only: ['pagerdutyApiToken'] }), text);
+    assert.deepEqual(findSensitive(text, { only: ['pagerdutyApiToken'] }), []);
+  }
+});
+test('the body is not matched across a line break', () => {
+  // The separator allows only spaces and tabs around =/: so a key name on one
+  // line and a 20-character value on the next must stay untouched — the same
+  // rule railwayApiToken documents.
+  for (const text of [
+    `PAGERDUTY_TOKEN:\n${pagerdutyKey()}`,
+    `PAGERDUTY_TOKEN\r\n${pagerdutyKey()}`,
+    `pagerduty_api_key:\n${pagerdutyKey()}`,
+  ]) {
+    assert.equal(redact(text, { only: ['pagerdutyApiToken'] }), text);
+    assert.deepEqual(findSensitive(text, { only: ['pagerdutyApiToken'] }), []);
+  }
+});
+test('near misses stay untouched', () => {
+  for (const text of [
+    `xPD_TOKEN=${pagerdutyKey()}`,
+    `PAGERDUTY_TOKEN=${pagerdutyKey()}x`,
+    `PAGERDUTY_TOKEN=${'a'.repeat(19)}`,
+    `PAGERDUTY_TOKEN=${'a'.repeat(21)}`,
+    `PAGERDUTY_=${pagerdutyKey()}`,
+  ]) {
+    assert.equal(redact(text, { only: ['pagerdutyApiToken'] }), text);
+  }
+});
+test('pagerdutyApiToken honours pattern filters and labels', () => {
+  const text = `PAGERDUTY_TOKEN=${pagerdutyKey()}`;
+  assert.equal(redact(text, { except: ['pagerdutyApiToken'] }), text);
+  assert.equal(
+    redact(text, { labels: { pagerdutyApiToken: '[PAGERDUTY]' } }),
+    'PAGERDUTY_TOKEN=[PAGERDUTY]',
+  );
+});
