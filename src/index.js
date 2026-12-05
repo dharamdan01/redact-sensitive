@@ -929,6 +929,16 @@ const PATTERNS = [
     regex: /(?<![A-Za-z0-9_-])CFPAT-[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])/g,
   },
   {
+    name: 'dopplerApiToken',
+    label: '[REDACTED]',
+    // Doppler tokens: `dp.` + a token type + a 43-character alphanumeric body
+    // (#151). Types are personal (`pt`), service (`st`), service account
+    // (`sa`), CLI (`ct`), SCIM (`scim`) and audit (`audit`). The type list is
+    // anchored so a lookalike such as `dp.xx.` does not match, and the exact
+    // body length keeps short placeholders such as `dp.pt.…` untouched.
+    regex: /\bdp\.(?:pt|st|sa|ct|scim|audit)\.[A-Za-z0-9]{43}\b/g,
+  },
+  {
     name: 'genericApiKey',
     label: '[API_KEY]',
     // The value class includes '+' and '=' because real secret values are

@@ -3561,3 +3561,46 @@ test('contentfulPersonalAccessToken honours pattern filters and labels', () => {
     '[CONTENTFUL]',
   );
 });
+// --- Issue #151: Doppler API tokens (dp.pt. / dp.st. / dp.sa. / ...) ---
+// The body is built at runtime so no token-shaped literal is committed.
+const dopplerToken = (type = 'pt', body = 'a'.repeat(43)) => `dp.${type}.${body}`;
+test('redacts a Doppler API token', () => {
+  const token = dopplerToken();
+  assert.equal(redact(token), '[REDACTED]');
+  assert.equal(redact(`Use ${token} for sync.`), 'Use [REDACTED] for sync.');
+  assert.equal(redact(`DOPPLER_TOKEN=${token}`), 'DOPPLER_TOKEN=[REDACTED]');
+  const found = findSensitive(`key ${token}`);
+  assert.ok(found.some((f) => f.type === 'dopplerApiToken' && f.value === token));
+});
+test('every documented Doppler token type is redacted', () => {
+  for (const type of ['pt', 'st', 'sa', 'ct', 'scim', 'audit']) {
+    const token = dopplerToken(type);
+    assert.equal(redact(token), '[REDACTED]', `type ${type}`);
+    assert.ok(findSensitive(token).some((f) => f.type === 'dopplerApiToken'), `type ${type}`);
+  }
+});
+test('Doppler near misses stay untouched', () => {
+  for (const text of [
+    'dp.pt.',
+    'dp.pt.example',
+    dopplerToken('pt', 'a'.repeat(42)),
+    dopplerToken('pt', 'a'.repeat(44)),
+    dopplerToken('xx'),
+    dopplerToken('pt', 'a'.repeat(42) + '-'),
+    `x${dopplerToken()}`,
+    `dp-pt-${'a'.repeat(43)}`,
+  ]) {
+    assert.equal(redact(text), text);
+    assert.deepEqual(findSensitive(text, { only: ['dopplerApiToken'] }), []);
+  }
+});
+test('a mixed-case Doppler body is redacted', () => {
+  const token = dopplerToken('sa', 'AbCdEf'.repeat(7) + 'g');
+  assert.equal(redact(token), '[REDACTED]');
+});
+test('dopplerApiToken honours pattern filters and labels', () => {
+  const token = dopplerToken();
+  assert.equal(redact(token, { except: ['dopplerApiToken'] }), token);
+  assert.equal(redact(token, { only: ['dopplerApiToken'] }), '[REDACTED]');
+  assert.equal(redact(token, { labels: { dopplerApiToken: '[DOPPLER]' } }), '[DOPPLER]');
+});
