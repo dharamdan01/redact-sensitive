@@ -919,6 +919,16 @@ const PATTERNS = [
     regex: /\bpat-(?:na1|eu1)-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi,
   },
   {
+    name: 'contentfulPersonalAccessToken',
+    label: '[REDACTED]',
+    // Contentful personal access tokens (CMA tokens): the literal `CFPAT-`
+    // prefix followed by exactly 43 characters from the base64url alphabet
+    // (#143). `_` and `-` are token characters on both sides, so a prefix glued
+    // to a longer word or a longer run is not matched, and a shorter suffix
+    // stays readable.
+    regex: /(?<![A-Za-z0-9_-])CFPAT-[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])/g,
+  },
+  {
     name: 'genericApiKey',
     label: '[API_KEY]',
     // The value class includes '+' and '=' because real secret values are

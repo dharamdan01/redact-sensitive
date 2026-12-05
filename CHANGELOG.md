@@ -4,6 +4,9 @@ All notable changes to redact-sensitive are documented here. The format is
 based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
+- Added a `contentfulPersonalAccessToken` pattern for Contentful CMA tokens
+  (`CFPAT-` + 43 base64url characters).
+  ([#143](https://github.com/sharkohark1234/redact-sensitive/issues/143)).
 - Added a `databricksApiToken` pattern for Databricks personal access tokens
   (`dapi` + 32 lowercase hex characters, with an optional `-` plus a single digit).
   ([#144](https://github.com/sharkohark1234/redact-sensitive/issues/144)).
