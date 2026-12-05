@@ -7,6 +7,9 @@ based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Added a `databricksApiToken` pattern for Databricks personal access tokens
   (`dapi` + 32 lowercase hex characters, with an optional `-` plus a single digit).
   ([#144](https://github.com/sharkohark1234/redact-sensitive/issues/144)).
+- Added a `hubspotAccessToken` pattern for HubSpot private app access tokens
+  (`pat-na1-` / `pat-eu1-` + a hexadecimal UUID).
+  ([#130](https://github.com/sharkohark1234/redact-sensitive/issues/130)).
 - Added a `langsmithApiKey` pattern for LangSmith personal access tokens (`lsv2_pt_` + 32 lowercase hex characters + `_` + 10 lowercase hex characters).
   ([#131](https://github.com/sharkohark1234/redact-sensitive/issues/131)).
 - Added a `pulumiAccessToken` pattern for Pulumi Cloud access tokens (`pul-` + 40 lowercase hex characters).

@@ -3492,3 +3492,38 @@ test('databricksApiToken honours pattern filters and labels', () => {
   assert.equal(redact(token, { labels: { databricksApiToken: '[DATABRICKS]' } }), '[DATABRICKS]');
   assert.equal(redact(token, { keepLabels: false, replacement: '***' }), '***');
 });
+// --- Issue #130: HubSpot private app access tokens (pat-na1-... / pat-eu1-...) ---
+// Groups are built at runtime so no token-shaped literal is committed.
+const hubspotToken = (region = 'na1') =>
+  `pat-${region}-${'a'.repeat(8)}-${'b'.repeat(4)}-${'c'.repeat(4)}-${'d'.repeat(4)}-${'e'.repeat(12)}`;
+test('redacts a HubSpot private app access token', () => {
+  const token = hubspotToken();
+  assert.equal(redact(`token is ${token}`), 'token is [TOKEN]');
+  assert.equal(redact(`HUBSPOT_ACCESS_TOKEN=${token}`), 'HUBSPOT_ACCESS_TOKEN=[TOKEN]');
+  const found = findSensitive(`key ${token}`);
+  assert.ok(found.some((f) => f.type === 'hubspotAccessToken' && f.value === token));
+});
+test('the EU data-residency region is redacted too', () => {
+  const token = hubspotToken('eu1');
+  assert.equal(redact(token), '[TOKEN]');
+  assert.ok(findSensitive(token).some((f) => f.type === 'hubspotAccessToken'));
+});
+test('HubSpot near misses stay untouched', () => {
+  for (const text of [
+    'pat-na1-',
+    'pat-na1-abc',
+    `pat-na9-${'a'.repeat(8)}-${'b'.repeat(4)}-${'c'.repeat(4)}-${'d'.repeat(4)}-${'e'.repeat(12)}`,
+    `pat-na1-${'a'.repeat(8)}-${'b'.repeat(3)}-${'c'.repeat(4)}-${'d'.repeat(4)}-${'e'.repeat(12)}`,
+    `pat-na1-${'a'.repeat(8)}-${'b'.repeat(4)}-${'c'.repeat(4)}-${'d'.repeat(4)}-${'e'.repeat(13)}`,
+    `x${hubspotToken()}`,
+  ]) {
+    assert.equal(redact(text), text);
+    assert.deepEqual(findSensitive(text, { only: ['hubspotAccessToken'] }), []);
+  }
+});
+test('hubspotAccessToken honours pattern filters and labels', () => {
+  const token = hubspotToken();
+  assert.equal(redact(token, { except: ['hubspotAccessToken'] }), token);
+  assert.equal(redact(token, { only: ['hubspotAccessToken'] }), '[TOKEN]');
+  assert.equal(redact(token, { labels: { hubspotAccessToken: '[HUBSPOT]' } }), '[HUBSPOT]');
+});
